@@ -1,0 +1,88 @@
+{
+  "system_context_sample": {
+    "application_name": "GlobalProtect Enterprise VPN",
+    "installer_type": "MSI",
+    "installer_framework": "WiX",
+    "architecture": "x64",
+    "publisher": "Palo Alto Networks",
+    "msi_properties": {
+      "ALLUSERS": 1
+    },
+    "product_code": "{A1B2C3D4-E5F6-7890-1234-567890ABCDEF}",
+    "registry_changes": [
+      "HKLM\\SOFTWARE\\Palo Alto Networks\\GlobalProtect",
+      "HKLM\\SYSTEM\\CurrentControlSet\\Services\\gpa"
+    ],
+    "services": [
+      "gpa"
+    ],
+    "drivers": [
+      "gpdrv.sys"
+    ],
+    "file_locations": [
+      "C:\\Program Files\\Palo Alto Networks\\GlobalProtect\\PanGPS.exe"
+    ],
+    "user_profile_changes": false,
+    "requires_administrator": true,
+    "installation_location": "C:\\Program Files\\Palo Alto Networks\\GlobalProtect",
+    "appdata_changes": false,
+    "hklm_changes": true,
+    "hkcu_changes": false,
+    "active_setup_detected": false
+  },
+  "user_context_sample": {
+    "application_name": "Slack Desktop",
+    "installer_type": "EXE",
+    "installer_framework": "Squirrel",
+    "architecture": "x64",
+    "publisher": "Slack Technologies",
+    "msi_properties": {},
+    "product_code": null,
+    "registry_changes": [
+      "HKCU\\SOFTWARE\\Slack"
+    ],
+    "services": [],
+    "drivers": [],
+    "file_locations": [
+      "C:\\Users\\JohnDoe\\AppData\\Local\\slack\\slack.exe"
+    ],
+    "user_profile_changes": true,
+    "requires_administrator": false,
+    "installation_location": "C:\\Users\\JohnDoe\\AppData\\Local\\slack",
+    "appdata_changes": true,
+    "hklm_changes": false,
+    "hkcu_changes": true,
+    "active_setup_detected": false
+  },
+  "hybrid_context_sample": {
+    "application_name": "AutoCAD 2026",
+    "installer_type": "MSI",
+    "installer_framework": "InstallShield",
+    "architecture": "x64",
+    "publisher": "Autodesk",
+    "msi_properties": {
+      "ALLUSERS": 1
+    },
+    "product_code": "{99887766-5544-3322-1100-AABBCCDDEEFF}",
+    "registry_changes": [
+      "HKLM\\SOFTWARE\\Autodesk\\AutoCAD",
+      "HKCU\\SOFTWARE\\Autodesk\\AutoCAD",
+      "HKLM\\SOFTWARE\\Microsoft\\Active Setup\\Installed Components\\{AutoCAD-ActiveSetup}"
+    ],
+    "services": [
+      "Autodesk Licensing Service"
+    ],
+    "drivers": [],
+    "file_locations": [
+      "C:\\Program Files\\Autodesk\\AutoCAD 2026\\acad.exe",
+      "C:\\Users\\JohnDoe\\AppData\\Roaming\\Autodesk\\AutoCAD 2026\\Support"
+    ],
+    "user_profile_changes": true,
+    "requires_administrator": true,
+    "installation_location": "C:\\Program Files\\Autodesk\\AutoCAD 2026",
+    "appdata_changes": true,
+    "hklm_changes": true,
+    "hkcu_changes": true,
+    "active_setup_detected": true
+  }
+}

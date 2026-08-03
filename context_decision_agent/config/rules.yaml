@@ -1,0 +1,87 @@
+rules:
+  - id: R001_DRIVERS_EXIST
+    name: Driver Presence Check
+    priority: 100
+    condition: "drivers_count > 0 or drivers_exist == True"
+    target_context: "System"
+    override: true
+    confidence_boost: 0.98
+    risk_level: "High"
+    reason: "Hardware/system drivers require kernel-level installation and system elevated privileges."
+
+  - id: R002_SERVICES_EXIST
+    name: Windows Service Check
+    priority: 90
+    condition: "services_count > 0 or services_exist == True"
+    target_context: "System"
+    override: true
+    confidence_boost: 0.95
+    risk_level: "Medium"
+    reason: "Windows Services run background tasks under SYSTEM or Service accounts."
+
+  - id: R003_ACTIVE_SETUP_DETECTED
+    name: Active Setup Check
+    priority: 85
+    condition: "active_setup_detected == True"
+    target_context: "Hybrid"
+    override: true
+    confidence_boost: 0.95
+    risk_level: "Medium"
+    reason: "Active Setup registers a machine stub (HKLM) to populate per-user HKCU profiles on first logon."
+
+  - id: R004_DUAL_HIVE_REGISTRY
+    name: Dual Hive Modification Check
+    priority: 80
+    condition: "hklm_changes == True and hkcu_changes == True"
+    target_context: "Hybrid"
+    override: true
+    confidence_boost: 0.92
+    risk_level: "Low"
+    reason: "Application modifies both machine HKLM and user HKCU registry hives during deployment."
+
+  - id: R005_APPDATA_ONLY
+    name: AppData/HKCU Only Check
+    priority: 75
+    condition: "appdata_changes == True and hklm_changes == False and requires_admin == False and is_program_files == False"
+    target_context: "User"
+    override: true
+    confidence_boost: 0.95
+    risk_level: "Low"
+    reason: "Application installs entirely within user profile space (AppData/HKCU) with no administrative privileges needed."
+
+  - id: R006_ADMIN_REQUIRED
+    name: Administrative Privileges Check
+    priority: 60
+    condition: "requires_admin == True"
+    target_context: "System"
+    override: false
+    confidence_boost: 0.85
+    risk_level: "Medium"
+    reason: "Installer requests administrative privileges, strongly indicating machine-wide impact."
+
+  - id: R007_PROGRAM_FILES_LOCATION
+    name: Program Files Installation Path Check
+    priority: 50
+    condition: "is_program_files == True"
+    target_context: "System"
+    override: false
+    confidence_boost: 0.85
+    risk_level: "Low"
+    reason: "Target installation directory is in Program Files (machine-wide protected directory)."
+
+strategies:
+  System:
+    packaging_strategy: "ALLUSERS=1"
+    deployment_recommendation: "Deploy via Intune / SCCM as Required Device Assignment under SYSTEM account."
+    detection_method: "Program Files Directory & HKLM Uninstall Key Detection"
+    assignment_recommendation: "Device Assignment (Machine Context)"
+  User:
+    packaging_strategy: "Per-user Installation (MSIINSTALLPERUSER=1 or HKCU/AppData stub)"
+    deployment_recommendation: "Deploy via Intune / SCCM as Available User Assignment under User Context."
+    detection_method: "AppData Path & HKCU Uninstall Key Detection"
+    assignment_recommendation: "User Assignment (User Context)"
+  Hybrid:
+    packaging_strategy: "Active Setup + ALLUSERS=1 (Dual Machine & User Stub)"
+    deployment_recommendation: "Deploy Machine Component via SYSTEM with Active Setup / PSADT for User Profile Provisioning."
+    detection_method: "Hybrid Detection (HKLM Machine Key + HKCU Active Setup Component Key)"
+    assignment_recommendation: "Device Assignment with User Logon Configuration"

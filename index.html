@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>APDA — Enterprise AI Packaging & Deployment Automation</title>
+  <meta name="description" content="Enterprise-grade AI Packaging & Deployment Automation platform with MCP (Model Context Protocol) Server architecture, multi-agent orchestration, auto-remediation, and self-learning capabilities.">
+  <link rel="icon" type="image/jpeg" href="logo.jpg">
+  
+  <!-- SEO & Open Graph Meta Tags -->
+  <meta property="og:title" content="APDA — Enterprise AI Packaging & Deployment Automation">
+  <meta property="og:description" content="Centralized MCP (Model Context Protocol) Server platform for autonomous enterprise application packaging, deployment, monitoring, and auto-remediation.">
+  <meta property="og:type" content="website">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar"></aside>
+    
+    <!-- Mobile Sidebar Overlay -->
+    <div class="sidebar-overlay"></div>
+
+    <!-- Main Content Area -->
+    <div class="main-content">
+      <!-- Top Header -->
+      <header id="top-header" class="top-header"></header>
+
+      <!-- Main Dynamic Content Container -->
+      <main id="page-content" class="page-content"></main>
+    </div>
+  </div>
+
+  <!-- Chatbot Widget Container -->
+  <div id="chatbot-container"></div>
+
+  <!-- Login Modal Container -->
+  <div id="login-container"></div>
+
+  <!-- Notification Panel Container -->
+  <div id="notification-container"></div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- MCP (Model Context Protocol) Server Layer -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <script src="server/mcp.js"></script>
+  <script src="server/rbac.js"></script>
+  <script src="server/memoryEngine.js"></script>
+
+  <!-- Data & Reference Layer -->
+  <script src="data/appDatabase.js"></script>
+  <script src="data/errorCodes.js"></script>
+
+  <!-- Agent Modules -->
+  <script src="agents/analyzer.js"></script>
+  <script src="agents/packaging.js"></script>
+  <script src="agents/deployment.js"></script>
+  <script src="agents/monitoring.js"></script>
+  <script src="agents/troubleshooter.js"></script>
+  <script src="agents/remediation.js"></script>
+  <script src="agents/chatbot.js"></script>
+
+  <!-- Application Controller -->
+  <script src="app.js"></script>
+</body>
+</html>

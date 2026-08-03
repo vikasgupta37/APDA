@@ -1,0 +1,53 @@
+{
+  "system_context_sample_output": {
+    "application_name": "GlobalProtect Enterprise VPN",
+    "deployment_context": "System",
+    "confidence_score": 0.98,
+    "confidence_percentage": "98%",
+    "risk_level": "High",
+    "reason": "SELECTED CONTEXT: SYSTEM\nCONFIDENCE SCORE: 98%\nRISK LEVEL: HIGH\nPRIMARY TRIGGER RULES: Driver Presence Rule.\nKEY INDICATORS EVALUATED: [Kernel Drivers Installed, Windows Services Registered, HKLM Machine Registry Writes, Administrator Privileges Required, Program Files Directory Installation].\n\nWHY SELECTED: The application makes machine-wide modifications (HKLM registry, Program Files, Services, or Drivers) or requires administrative privileges. System Context guarantees elevated silent execution for all machine users.\nPOTENTIAL RISKS: High complexity installer. Ensure drivers are WHQL signed, reboot suppression switches (/norestart) are applied, and pre-deployment testing is performed under non-admin standard user sessions.",
+    "packaging_strategy": "ALLUSERS=1",
+    "deployment_recommendation": "Deploy via Intune / SCCM as Required Device Assignment under SYSTEM account.",
+    "detection_method": "Program Files Directory & HKLM Uninstall Key Detection",
+    "assignment_recommendation": "Device Assignment (Machine Context)",
+    "active_setup_required": false,
+    "administrator_required": true,
+    "recommended_registry_detection": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{A1B2C3D4-E5F6-7890-1234-567890ABCDEF}",
+    "recommended_file_detection": "C:\\Program Files\\Palo Alto Networks\\GlobalProtect\\PanGPS.exe",
+    "timestamp": "2026-08-03T23:59:00Z"
+  },
+  "user_context_sample_output": {
+    "application_name": "Slack Desktop",
+    "deployment_context": "User",
+    "confidence_score": 0.95,
+    "confidence_percentage": "95%",
+    "risk_level": "Low",
+    "reason": "SELECTED CONTEXT: USER\nCONFIDENCE SCORE: 95%\nRISK LEVEL: LOW\nPRIMARY TRIGGER RULES: AppData Only Rule.\nKEY INDICATORS EVALUATED: [HKCU User Registry Writes, AppData User Directory Modifications].\n\nWHY SELECTED: The application operates strictly within user profile space (AppData, HKCU) without administrative elevation requirements. User Context enables per-user unprivileged deployment.\nPOTENTIAL RISKS: Low risk standard deployment.",
+    "packaging_strategy": "Per-user Installation (MSIINSTALLPERUSER=1 or HKCU/AppData stub)",
+    "deployment_recommendation": "Deploy via Intune / SCCM as Available User Assignment under User Context.",
+    "detection_method": "AppData Path & HKCU Uninstall Key Detection",
+    "assignment_recommendation": "User Assignment (User Context)",
+    "active_setup_required": false,
+    "administrator_required": false,
+    "recommended_registry_detection": "HKCU\\SOFTWARE\\Slack Technologies\\Slack Desktop",
+    "recommended_file_detection": "C:\\Users\\JohnDoe\\AppData\\Local\\slack\\slack.exe",
+    "timestamp": "2026-08-03T23:59:00Z"
+  },
+  "hybrid_context_sample_output": {
+    "application_name": "AutoCAD 2026",
+    "deployment_context": "Hybrid",
+    "confidence_score": 0.95,
+    "confidence_percentage": "95%",
+    "risk_level": "Medium",
+    "reason": "SELECTED CONTEXT: HYBRID\nCONFIDENCE SCORE: 95%\nRISK LEVEL: MEDIUM\nPRIMARY TRIGGER RULES: Active Setup Rule.\nKEY INDICATORS EVALUATED: [Windows Services Registered, Active Setup Registry Stub Detected, HKLM Machine Registry Writes, HKCU User Registry Writes, AppData User Directory Modifications, Administrator Privileges Required, Program Files Directory Installation].\n\nWHY SELECTED: The application exhibits dual characteristics—requiring machine-wide installation (HKLM/Program Files) alongside per-user profile configuration (HKCU/AppData/Active Setup). Hybrid Context ensures system installation coupled with logon stub execution.\nPOTENTIAL RISKS: Requires process management (e.g. closing browser or active app instances) during deployment to prevent file lock errors (Error 1603).",
+    "packaging_strategy": "Active Setup + ALLUSERS=1 (Dual Machine & User Stub)",
+    "deployment_recommendation": "Deploy Machine Component via SYSTEM with Active Setup / PSADT for User Profile Provisioning.",
+    "detection_method": "Hybrid Detection (HKLM Machine Key + HKCU Active Setup Component Key)",
+    "assignment_recommendation": "Device Assignment with User Logon Configuration",
+    "active_setup_required": true,
+    "administrator_required": true,
+    "recommended_registry_detection": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{99887766-5544-3322-1100-AABBCCDDEEFF}",
+    "recommended_file_detection": "C:\\Program Files\\Autodesk\\AutoCAD 2026\\acad.exe",
+    "timestamp": "2026-08-03T23:59:00Z"
+  }
+}
