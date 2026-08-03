@@ -1,8 +1,9 @@
 from typing import List, Tuple
 from .rule_interface import AbstractRule
 from .business_rules import (
-    DriverRule, ServiceRule, ActiveSetupRule, DualHiveRegistryRule,
-    AppDataOnlyRule, AdminRightsRule, ProgramFilesRule
+    SourceValidationRule, ConflictRule, DriverRule, ServiceRule,
+    ActiveSetupRule, DualHiveRegistryRule, AppDataOnlyRule,
+    AdminRightsRule, ProgramFilesRule
 )
 from ..models.input_metadata import ApplicationMetadata
 from ..models.entities import RuleEvaluationResult
@@ -13,6 +14,8 @@ class RulesEngine:
     def __init__(self, rules: List[AbstractRule] = None):
         if rules is None:
             self.rules = [
+                SourceValidationRule(),
+                ConflictRule(),
                 DriverRule(),
                 ServiceRule(),
                 ActiveSetupRule(),

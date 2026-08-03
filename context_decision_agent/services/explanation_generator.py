@@ -3,7 +3,68 @@ from ..models.input_metadata import ApplicationMetadata
 from ..models.entities import RuleEvaluationResult
 
 class ExplanationGenerator:
-    """Generates detailed AI explanations for deployment context decisions."""
+    """Generates detailed AI explanations and packaging instructions for deployment context decisions."""
+
+    @staticmethod
+    def generate_reason_list(
+        metadata: ApplicationMetadata,
+        context: str,
+        triggered_rules: List[RuleEvaluationResult]
+    ) -> List[str]:
+        """Generates a structured list of decision reasons supporting the classification."""
+        reasons = []
+
+        if metadata.has_drivers:
+            reasons.append("Application installs hardware/kernel drivers requiring machine-level SYSTEM privileges.")
+        if metadata.has_services:
+            reasons.append("Application installs background Windows Services requiring administrative elevation.")
+        if metadata.targets_program_files:
+            reasons.append("Target installation directory is under Program Files / Program Files (x86).")
+        if metadata.requiresAdmin:
+            reasons.append("Installer requests administrative elevation privileges.")
+        if metadata.hklmChanges:
+            reasons.append("Installer writes machine-wide configuration keys into HKLM registry hive.")
+        if metadata.activeSetupDetected or metadata.activeSetupRequirements:
+            reasons.append("Active Setup configuration detected or required for per-user profile initialization.")
+        if metadata.hkcuChanges or metadata.appDataChanges or metadata.targets_appdata:
+            reasons.append("Application creates user profile configuration files under AppData / HKCU registry hive.")
+        if metadata.perUserConfigurationRequirements:
+            reasons.append("Application requires per-user settings, templates, shortcuts, or add-ins.")
+
+        for rule in triggered_rules:
+            if rule.triggered and rule.reason not in reasons:
+                reasons.append(rule.reason)
+
+        if not reasons:
+            reasons.append(f"Application evaluated against standard packaging best practices for '{context}' context.")
+
+        return reasons
+
+    @staticmethod
+    def generate_packaging_instructions(metadata: ApplicationMetadata, context: str) -> List[str]:
+        """Generates specific packaging instructions for the Packaging Agent."""
+        instructions = []
+
+        if context == "System":
+            if metadata.installerType.upper() == "MSI":
+                instructions.append("Use MSI property ALLUSERS=1 for machine-wide installation.")
+                instructions.append("Apply /qn for silent execution without UI prompts.")
+                instructions.append("Suppress forced reboots using REBOOT=ReallySuppress.")
+            elif metadata.installerType.upper() == "EXE":
+                instructions.append("Detect installer framework (InstallShield, Inno Setup, NSIS, WiX) and pass silent switches (/S, /verysilent, /qn, /quiet).")
+                instructions.append("Wrap command execution with PSADT Execute-Process.")
+        elif context == "User":
+            instructions.append("Package installer for logged-on user context execution without elevation.")
+            instructions.append("Redirect installation paths to %LocalAppData%\\Programs if applicable.")
+            instructions.append("Do not use ALLUSERS property in MSI.")
+        elif context == "Hybrid":
+            instructions.append("Configure core application installation in System Context (ALLUSERS=1).")
+            if metadata.activeSetupRequirements or metadata.activeSetupDetected or (metadata.targets_program_files and metadata.perUserConfigurationRequirements):
+                instructions.append("Create HKLM Active Setup component stub to launch per-user initialization script on user sign-in.")
+            else:
+                instructions.append("Use PSADT Execute-ProcessAsUser to apply HKCU configuration during active session.")
+
+        return instructions
 
     @staticmethod
     def generate_explanation(
@@ -90,3 +151,4 @@ class ExplanationGenerator:
         if context == "System" or context == "Hybrid":
             return f"%ProgramFiles%\\{metadata.appName}\\{metadata.appName}.exe"
         return f"%LocalAppData%\\Programs\\{metadata.appName}\\{metadata.appName}.exe"
+

@@ -3,6 +3,88 @@ from .rule_interface import AbstractRule
 from ..models.input_metadata import ApplicationMetadata
 from ..models.entities import RuleEvaluationResult
 
+class SourceValidationRule(AbstractRule):
+    """PRECONDITION RULE: IF Source Validation is not Passed -> Halted Deployment."""
+    @property
+    def rule_id(self) -> str:
+        return "R000_SOURCE_VALIDATION"
+
+    @property
+    def name(self) -> str:
+        return "Source Validation Precondition Rule"
+
+    @property
+    def priority(self) -> int:
+        return 1000
+
+    @property
+    def target_context(self) -> str:
+        return "Manual Review"
+
+    @property
+    def is_override(self) -> bool:
+        return True
+
+    def evaluate(self, metadata: ApplicationMetadata) -> RuleEvaluationResult:
+        failed = metadata.sourceValidationStatus != "Passed"
+        reason_msg = (
+            f"Source validation status is '{metadata.sourceValidationStatus}'. "
+            f"Reason: {metadata.sourceValidationDetails or 'Installer hash/signature validation failed'}. "
+            "Deployment must remain stopped."
+        ) if failed else "Source validation passed."
+
+        return RuleEvaluationResult(
+            rule_id=self.rule_id,
+            rule_name=self.name,
+            triggered=failed,
+            target_context=self.target_context,
+            priority=self.priority,
+            override=self.is_override,
+            confidence_boost=0.00 if failed else 1.00,
+            risk_level="Critical" if failed else "Low",
+            reason=reason_msg,
+            details={"sourceValidationStatus": metadata.sourceValidationStatus}
+        )
+
+
+class ConflictRule(AbstractRule):
+    """IF conflicting evidence detected -> Manual Review context with confidence < 0.70."""
+    @property
+    def rule_id(self) -> str:
+        return "R099_CONFLICTING_EVIDENCE"
+
+    @property
+    def name(self) -> str:
+        return "Conflicting Evidence / Insufficient Metadata Rule"
+
+    @property
+    def priority(self) -> int:
+        return 500
+
+    @property
+    def target_context(self) -> str:
+        return "Manual Review"
+
+    @property
+    def is_override(self) -> bool:
+        return True
+
+    def evaluate(self, metadata: ApplicationMetadata) -> RuleEvaluationResult:
+        triggered = metadata.conflictingEvidence
+        return RuleEvaluationResult(
+            rule_id=self.rule_id,
+            rule_name=self.name,
+            triggered=triggered,
+            target_context=self.target_context,
+            priority=self.priority,
+            override=self.is_override,
+            confidence_boost=0.50,
+            risk_level="High" if triggered else "Low",
+            reason="Conflicting installer evidence detected. Manual review required to avoid broken deployment.",
+            details={"conflictingEvidence": metadata.conflictingEvidence}
+        )
+
+
 class DriverRule(AbstractRule):
     """IF Drivers exist -> Always System Context."""
     @property
@@ -80,7 +162,7 @@ class ServiceRule(AbstractRule):
 
 
 class ActiveSetupRule(AbstractRule):
-    """IF Active Setup detected -> Always Hybrid Context."""
+    """IF Active Setup detected or required for per-user config -> Always Hybrid Context."""
     @property
     def rule_id(self) -> str:
         return "R003_ACTIVE_SETUP"
@@ -102,7 +184,7 @@ class ActiveSetupRule(AbstractRule):
         return True
 
     def evaluate(self, metadata: ApplicationMetadata) -> RuleEvaluationResult:
-        triggered = metadata.activeSetupDetected
+        triggered = metadata.activeSetupDetected or metadata.activeSetupRequirements or (metadata.targets_program_files and metadata.perUserConfigurationRequirements)
         return RuleEvaluationResult(
             rule_id=self.rule_id,
             rule_name=self.name,
@@ -112,8 +194,8 @@ class ActiveSetupRule(AbstractRule):
             override=self.is_override,
             confidence_boost=0.95,
             risk_level="Medium" if triggered else "Low",
-            reason="Active Setup configuration detected. Mandates machine installer + per-user HKCU initialization on logon.",
-            details={"activeSetupDetected": metadata.activeSetupDetected}
+            reason="Active Setup / Per-User Profile configuration required. Mandates System installer + per-user HKCU/AppData initialization on logon.",
+            details={"activeSetupDetected": metadata.activeSetupDetected, "perUserConfig": metadata.perUserConfigurationRequirements}
         )
 
 
@@ -158,14 +240,14 @@ class DualHiveRegistryRule(AbstractRule):
 
 
 class AppDataOnlyRule(AbstractRule):
-    """IF only AppData modified (and no HKLM/Admin/ProgramFiles) -> User Context."""
+    """IF only AppData/HKCU modified (and no HKLM/Admin/ProgramFiles/Services/Drivers) -> User Context."""
     @property
     def rule_id(self) -> str:
         return "R005_APPDATA_ONLY"
 
     @property
     def name(self) -> str:
-        return "AppData Only Rule"
+        return "AppData / Per-User Profile Rule"
 
     @property
     def priority(self) -> int:
@@ -181,8 +263,8 @@ class AppDataOnlyRule(AbstractRule):
 
     def evaluate(self, metadata: ApplicationMetadata) -> RuleEvaluationResult:
         has_hklm = metadata.hklmChanges or any("HKLM" in r.upper() for r in metadata.registryChanges)
-        is_appdata = metadata.appDataChanges or any("APPDATA" in f.upper() or "LOCALAPPDATA" in f.upper() for f in metadata.fileLocations)
-        triggered = is_appdata and not has_hklm and not metadata.requiresAdmin and not metadata.targets_program_files and not metadata.has_drivers and not metadata.has_services
+        is_appdata = metadata.appDataChanges or metadata.targets_appdata or any("APPDATA" in f.upper() or "LOCALAPPDATA" in f.upper() for f in metadata.fileLocations)
+        triggered = (is_appdata or metadata.hkcuChanges) and not has_hklm and not metadata.requiresAdmin and not metadata.targets_program_files and not metadata.has_drivers and not metadata.has_services
         return RuleEvaluationResult(
             rule_id=self.rule_id,
             rule_name=self.name,
@@ -198,14 +280,14 @@ class AppDataOnlyRule(AbstractRule):
 
 
 class AdminRightsRule(AbstractRule):
-    """IF Administrator rights required -> Prefer System Context."""
+    """IF Administrator rights required -> System Context."""
     @property
     def rule_id(self) -> str:
         return "R006_ADMIN_REQUIRED"
 
     @property
     def name(self) -> str:
-        return "Administrator Privileges Preference Rule"
+        return "Administrator Privileges Rule"
 
     @property
     def priority(self) -> int:
@@ -228,15 +310,15 @@ class AdminRightsRule(AbstractRule):
             target_context=self.target_context,
             priority=self.priority,
             override=self.is_override,
-            confidence_boost=0.85,
+            confidence_boost=0.90,
             risk_level="Medium" if triggered else "Low",
-            reason="Installer requires administrative elevation, indicating machine deployment preference.",
+            reason="Installer requires administrative elevation, indicating System Context deployment requirement.",
             details={"requiresAdmin": metadata.requiresAdmin}
         )
 
 
 class ProgramFilesRule(AbstractRule):
-    """IF installation targets Program Files -> Prefer System Context."""
+    """IF installation targets Program Files -> System Context."""
     @property
     def rule_id(self) -> str:
         return "R007_PROGRAM_FILES"
@@ -266,8 +348,9 @@ class ProgramFilesRule(AbstractRule):
             target_context=self.target_context,
             priority=self.priority,
             override=self.is_override,
-            confidence_boost=0.85,
+            confidence_boost=0.90,
             risk_level="Low",
-            reason="Installation path is inside Program Files, indicating machine-wide target.",
+            reason="Installation path is inside Program Files / Program Files (x86), indicating machine-wide target.",
             details={"installationLocation": metadata.installationLocation}
         )
+
